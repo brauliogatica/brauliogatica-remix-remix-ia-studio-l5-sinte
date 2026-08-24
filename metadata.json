@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix IA Studio L5 SINTE",
+  "description": "Simulador 3D ligero de protoboards con gemelos digitales funcionales, simulación conductual y generación de componentes por IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
