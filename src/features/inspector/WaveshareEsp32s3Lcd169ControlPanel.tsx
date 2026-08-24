@@ -23,6 +23,7 @@ import {
 
 interface PanelProps {
   instanceId?: string;
+  embedded?: boolean;
 }
 
 // Global map storing independent digital twin runtime models per board instance ID
@@ -35,7 +36,7 @@ function getOrCreateModel(id: string): WaveshareEsp32s3Lcd169Model {
   return modelMap.get(id)!;
 }
 
-export function WaveshareEsp32s3Lcd169ControlPanel({ instanceId }: PanelProps) {
+export function WaveshareEsp32s3Lcd169ControlPanel({ instanceId, embedded = false }: PanelProps) {
   const components = useStore(state => state.components);
   const wires = useStore(state => state.wires);
   const selectedComponentId = useStore(state => state.selectedComponentId);
@@ -84,7 +85,7 @@ export function WaveshareEsp32s3Lcd169ControlPanel({ instanceId }: PanelProps) {
   };
 
   return (
-    <div className="absolute top-20 right-6 z-20 w-[420px] rounded-xl border border-neutral-800 bg-neutral-950/95 p-4 shadow-2xl backdrop-blur-xl text-neutral-200 pointer-events-auto">
+    <div className={`${embedded ? 'relative w-full' : 'absolute top-20 right-6 z-20 w-[420px]'} rounded-xl border border-neutral-800 bg-neutral-950/95 p-4 shadow-2xl backdrop-blur-xl text-neutral-200 pointer-events-auto`}>
       {/* Header */}
       <div className="flex items-center justify-between border-b border-neutral-800 pb-3 mb-3">
         <div className="flex items-center gap-2.5">

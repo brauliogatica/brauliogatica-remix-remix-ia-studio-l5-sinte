@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Activity } from 'lucide-react';
 import { useStore } from '../../store';
 
-export function Oscilloscope() {
+export function Oscilloscope({ embedded = false }: { embedded?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isActive, setIsActive] = useState(true);
   const wires = useStore(state => state.wires);
@@ -76,7 +76,7 @@ export function Oscilloscope() {
   }, [isActive, hasSignal]);
 
   return (
-    <div className="absolute bottom-6 left-6 z-40 w-80 flex flex-col overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900/90 shadow-2xl backdrop-blur-xl">
+    <div className={`${embedded ? 'relative w-full' : 'absolute bottom-6 left-6 z-40 w-80'} flex flex-col overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900/90 shadow-2xl backdrop-blur-xl`}>
       <div className="flex items-center justify-between border-b border-neutral-800 bg-neutral-950/80 px-4 py-2">
         <h2 className="flex items-center gap-2 text-[10px] font-semibold tracking-wider text-neutral-300 uppercase">
           <Activity className="h-3 w-3 text-emerald-400" />

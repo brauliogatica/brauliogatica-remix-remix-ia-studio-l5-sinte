@@ -2,6 +2,7 @@ import {
   generateBreadboard,
   generatePowerModule,
   generateDIPChip,
+  generateButton,
   generatePotentiometer,
   generateSpeaker,
   generateOLED,
@@ -14,6 +15,8 @@ import { createMotorolaEdge40Instance } from './catalog/motorolaEdge40/definitio
 import { STANDARD_CABLE_CATALOG } from './catalog/cables/standardCables';
 import { ComponentDef, WireDef } from './store';
 import { v4 as uuidv4 } from 'uuid';
+
+export const DRUM_VARIANT_ID = 'l5-electronic-drum-v1';
 
 export const build555Circuit = (): { components: ComponentDef[], wires: WireDef[] } => {
   const pitch = 0.254;
@@ -59,6 +62,33 @@ export const build555Circuit = (): { components: ComponentDef[], wires: WireDef[
         cableSpec: dupontSpec,
         signalType: signalType || 'gpio',
         netName: netName || `NET_${c1}${r1}_${c2}${r2}`
+      });
+    }
+  };
+
+  const connectPartToBoard = (
+    part: ComponentDef,
+    partPinIndex: number,
+    board: ComponentDef,
+    column: number,
+    row: string,
+    color: string,
+    signalType: string,
+    netName: string
+  ) => {
+    const partPin = part.pins[partPinIndex]?.id;
+    const boardPin = getBbPin(board, column, row);
+    if (partPin && boardPin) {
+      wires.push({
+        id: uuidv4(),
+        startComponentId: part.id,
+        startPinId: partPin,
+        endComponentId: board.id,
+        endPinId: boardPin,
+        color,
+        cableSpec: dupontSpec,
+        signalType,
+        netName
       });
     }
   };
@@ -203,7 +233,34 @@ export const build555Circuit = (): { components: ComponentDef[], wires: WireDef[
   // LED Indicador de Pulso
   const ledPulse = generateLED(getPos(bbCtrlPos, 18, 'C'), '#ef4444');
 
-  components.push(ic555, ic4520, ic4514, oledDisplay, potFreq, speaker, capTiming, resTiming, ledPulse);
+  // Controles físicos del secuenciador de batería.
+  potFreq.metadata = { ...potFreq.metadata, name: 'Tempo 10k', role: 'pot_tempo' };
+  const potMaster = generatePotentiometer(getPos(bbCtrlPos, 4, 'H'), '10k');
+  potMaster.metadata = { ...potMaster.metadata, name: 'Master Volume 10k', role: 'pot_master' };
+
+  const playButton = generateButton(getPos(bbCtrlPos, 23, 'B'));
+  playButton.metadata = { ...playButton.metadata, name: 'START / STOP', role: 'btn_play' };
+  const playLed = generateLED(getPos(bbCtrlPos, 27, 'B'), '#10b981');
+  playLed.metadata = { ...playLed.metadata, name: 'RUN / CLOCK LED', role: 'led_play', color: '#10b981' };
+
+  const channelDefinitions = [
+    { name: 'KICK', ch: 0, color: '#ef4444', col: 33 },
+    { name: 'SNARE', ch: 1, color: '#f97316', col: 39 },
+    { name: 'HI-HAT', ch: 2, color: '#eab308', col: 45 },
+    { name: 'SYNTH', ch: 3, color: '#a855f7', col: 51 }
+  ];
+  const channelControls = channelDefinitions.flatMap(({ name, ch, color, col }) => {
+    const button = generateButton(getPos(bbCtrlPos, col, 'B'));
+    button.metadata = { ...button.metadata, name: `CANAL ${name}`, role: 'btn_ch', ch };
+    const led = generateLED(getPos(bbCtrlPos, col, 'D'), color);
+    led.metadata = { ...led.metadata, name: `${name} SELECT`, role: 'led_ch', ch, color };
+    return [button, led];
+  });
+
+  components.push(
+    ic555, ic4520, ic4514, oledDisplay, potFreq, potMaster, speaker,
+    capTiming, resTiming, ledPulse, playButton, playLed, ...channelControls
+  );
 
   // Jumpers funcionales del circuito 555 en bbCtrl
   // Pin 1 (GND) Col 8.5 -> TG
@@ -217,6 +274,21 @@ export const build555Circuit = (): { components: ComponentDef[], wires: WireDef[
   // Pin 3 (OUT) a LED de pulso y Reloj del CD4520 (Col 11 -> Col 21)
   doWire(bbCtrl, 11, 'E', bbCtrl, 21, 'E', '#10b981', 'gpio', 'CLK_PULSE_NET');
 
+  connectPartToBoard(playButton, 0, bbCtrl, 23, 'C', '#10b981', 'gpio', 'DRUM_TRANSPORT_GATE');
+  connectPartToBoard(playButton, 1, bbCtrl, 23, 'TG', '#18181b', 'ground', 'DRUM_TRANSPORT_GND');
+  connectPartToBoard(playLed, 0, bbCtrl, 27, 'C', '#10b981', 'gpio', 'DRUM_RUN_LED');
+  connectPartToBoard(playLed, 1, bbCtrl, 27, 'TG', '#18181b', 'ground', 'DRUM_RUN_LED_GND');
+  connectPartToBoard(potFreq, 1, bbCtrl, 4, 'C', '#38bdf8', 'analog', 'DRUM_TEMPO_CV');
+  connectPartToBoard(potMaster, 1, bbCtrl, 4, 'G', '#a855f7', 'analog', 'DRUM_MASTER_CV');
+  channelDefinitions.forEach(({ name, col }) => {
+    const button = channelControls.find(c => c.metadata.role === 'btn_ch' && c.metadata.name === `CANAL ${name}`)!;
+    const led = channelControls.find(c => c.metadata.role === 'led_ch' && c.metadata.name === `${name} SELECT`)!;
+    connectPartToBoard(button, 0, bbCtrl, col, 'C', '#f97316', 'gpio', `DRUM_${name}_SELECT`);
+    connectPartToBoard(button, 1, bbCtrl, col, 'TG', '#18181b', 'ground', `DRUM_${name}_SELECT_GND`);
+    connectPartToBoard(led, 0, bbCtrl, col, 'E', '#facc15', 'gpio', `DRUM_${name}_STATUS`);
+    connectPartToBoard(led, 1, bbCtrl, col, 'TG', '#18181b', 'ground', `DRUM_${name}_STATUS_GND`);
+  });
+
   // =========================================================================
   // 5. PCB 3: Protoboard MB102 de Matriz de Pasos 16-Step Sequencer
   // =========================================================================
@@ -228,15 +300,19 @@ export const build555Circuit = (): { components: ComponentDef[], wires: WireDef[
   doWire(bbCtrl, 60, 'BV', bbSteps, 60, 'TV', '#ef4444', 'power', 'VCC_INTER_BOARD');
   doWire(bbCtrl, 60, 'BG', bbSteps, 60, 'TG', '#18181b', 'ground', 'GND_INTER_BOARD');
 
-  // 16 LEDs indicadores para los 16 pasos
+  // Matriz física de 16 pasos: botón de programación + LED de estado por paso.
   const stepColors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6'];
   for (let s = 0; s < 16; s++) {
     const col = 10 + s * 3;
     const led = generateLED(getPos(bbStepsPos, col, 'C'), stepColors[s % 4]);
-    led.metadata.name = `Step LED ${s + 1}`;
-    components.push(led);
+    led.metadata = { ...led.metadata, name: `STEP ${s + 1} LED`, role: 'led_step', step: s, color: stepColors[s % 4] };
+    const button = generateButton(getPos(bbStepsPos, col, 'H'));
+    button.metadata = { ...button.metadata, name: `STEP ${s + 1} PROGRAM`, role: 'btn_step', step: s };
+    components.push(led, button);
 
-    // Resistencia limitadora a tierra en cada paso
+    connectPartToBoard(button, 0, bbSteps, col, 'I', '#22c55e', 'gpio', `STEP_${s + 1}_PROGRAM`);
+    connectPartToBoard(button, 1, bbSteps, col, 'TG', '#18181b', 'ground', `STEP_${s + 1}_PROGRAM_GND`);
+    connectPartToBoard(led, 0, bbSteps, col, 'B', stepColors[s % 4], 'gpio', `STEP_${s + 1}_LED`);
     doWire(bbSteps, col, 'D', bbSteps, col, 'TG', '#64748b', 'ground', `LED_R_${s + 1}`);
   }
 
@@ -247,6 +323,10 @@ export const build555Circuit = (): { components: ComponentDef[], wires: WireDef[
   doWire(bbCtrl, 55, 'BV', bbMain, 32, 'BV', '#06b6d4', 'i2c', 'I2C_SCL_INTERCONNECT');
   // Conectar Señal de Sincronización GPIO3 (Col 29 bbMain) con el Reloj 555 (Col 11 bbCtrl)
   doWire(bbMain, 29, 'BV', bbCtrl, 11, 'BV', '#16a34a', 'gpio', 'ESP32_SYNC_TRIG');
+
+  components.forEach(component => {
+    component.metadata = { ...component.metadata, variantId: DRUM_VARIANT_ID };
+  });
 
   return { components, wires };
 };

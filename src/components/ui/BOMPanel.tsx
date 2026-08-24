@@ -1,13 +1,13 @@
 import { useStore } from '../../store';
 import { DollarSign, Layers, Cpu, Zap, Cable, ExternalLink, ShieldCheck } from 'lucide-react';
 
-export function BOMPanel() {
+export function BOMPanel({ embedded = false }: { embedded?: boolean }) {
   const components = useStore(state => state.components);
   const wires = useStore(state => state.wires);
   const totalBomCost = useStore(state => state.totalBomCost);
 
   return (
-    <div className="absolute top-20 left-6 z-40 w-80 flex flex-col overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900/90 shadow-2xl backdrop-blur-xl">
+    <div className={`${embedded ? 'relative h-full w-full' : 'absolute top-20 left-6 z-40 w-80'} flex flex-col overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900/90 shadow-2xl backdrop-blur-xl`}>
       <div className="flex items-center justify-between border-b border-neutral-800 bg-neutral-950/70 px-4 py-3">
         <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wider text-neutral-200 uppercase">
           <Layers className="h-4 w-4 text-emerald-400" />
@@ -18,7 +18,7 @@ export function BOMPanel() {
         </span>
       </div>
       
-      <div className="flex flex-col gap-1.5 p-3.5 max-h-72 overflow-y-auto">
+      <div className={`flex flex-col gap-1.5 overflow-y-auto p-3.5 ${embedded ? 'min-h-0 flex-1' : 'max-h-72'}`}>
         <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 mb-1">
           Componentes y Placas
         </div>

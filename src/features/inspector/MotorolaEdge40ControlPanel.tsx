@@ -31,6 +31,7 @@ import {
 
 interface PanelProps {
   instanceId?: string;
+  embedded?: boolean;
 }
 
 // Global map storing independent digital twin runtime models per phone instance ID
@@ -43,7 +44,7 @@ function getOrCreateModel(id: string): MotorolaEdge40Model {
   return modelMap.get(id)!;
 }
 
-export function MotorolaEdge40ControlPanel({ instanceId }: PanelProps) {
+export function MotorolaEdge40ControlPanel({ instanceId, embedded = false }: PanelProps) {
   const components = useStore(state => state.components);
   const wires = useStore(state => state.wires);
   const selectedComponentId = useStore(state => state.selectedComponentId);
@@ -105,7 +106,7 @@ export function MotorolaEdge40ControlPanel({ instanceId }: PanelProps) {
   };
 
   return (
-    <div className={`fixed bottom-6 right-6 z-40 flex flex-col rounded-2xl border border-sky-500/30 bg-neutral-950/95 shadow-2xl backdrop-blur-xl transition-all duration-300 ${isMinimized ? 'w-80 h-14' : 'w-[480px] max-h-[640px]'}`}>
+    <div className={`${embedded ? 'relative w-full max-h-none' : `fixed bottom-6 right-6 z-40 ${isMinimized ? 'w-80 h-14' : 'w-[480px] max-h-[640px]'}`} flex flex-col rounded-2xl border border-sky-500/30 bg-neutral-950/95 shadow-2xl backdrop-blur-xl transition-all duration-300`}>
       {/* Header */}
       <div className="flex items-center justify-between border-b border-neutral-800/80 px-4 py-3 bg-neutral-900/50 rounded-t-2xl">
         <div className="flex items-center gap-3">

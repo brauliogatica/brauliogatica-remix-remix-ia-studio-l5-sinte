@@ -39,7 +39,7 @@ import {
 } from '../../catalog/labSetup/definition';
 import { v4 as uuidv4 } from 'uuid';
 
-export function ComponentLibrary() {
+export function ComponentLibrary({ embedded = false }: { embedded?: boolean }) {
   const [isOpen, setIsOpen] = useState(true);
   const addComponent = useStore(state => state.addComponent);
 
@@ -212,7 +212,7 @@ export function ComponentLibrary() {
   ];
 
   return (
-    <div className="absolute top-[340px] left-6 w-80 rounded-xl border border-neutral-800 bg-neutral-900/90 shadow-2xl backdrop-blur-xl flex flex-col pointer-events-auto z-30">
+    <div className={`${embedded ? 'relative h-full w-full' : 'absolute top-[340px] left-6 z-30 w-80'} rounded-xl border border-neutral-800 bg-neutral-900/90 shadow-2xl backdrop-blur-xl flex flex-col pointer-events-auto`}>
       <div 
         className="flex cursor-pointer items-center justify-between border-b border-neutral-800 p-3 hover:bg-neutral-800/50 transition-colors"
         onClick={() => setIsOpen(!isOpen)}
@@ -225,7 +225,7 @@ export function ComponentLibrary() {
       </div>
       
       {isOpen && (
-        <div className="flex-1 overflow-y-auto max-h-[52vh] p-2 space-y-1">
+        <div className={`flex-1 overflow-y-auto p-2 space-y-1 ${embedded ? 'min-h-0' : 'max-h-[52vh]'}`}>
           {library.map((item, idx) => (
             <div 
               key={idx}

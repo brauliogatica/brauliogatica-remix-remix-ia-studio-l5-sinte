@@ -38,12 +38,15 @@ export interface ActionHistoryItem {
   snapshot: HistorySnapshot;
 }
 
-const STORAGE_KEY = 'protoboard_simulator_state_v13';
+// v14 deliberately starts from the complete drum-machine topology. The prior
+// partial scene remains under v13 as a browser-local backup instead of masking
+// the restored circuit.
+const STORAGE_KEY = 'protoboard_simulator_state_v14_drum';
 
 export function persistToStorage(components: ComponentDef[], wires: WireDef[], simState?: Record<string, any>, actionTree?: ActionHistoryItem[]) {
   try {
     const payload = {
-      version: 6,
+      version: 7,
       components,
       wires,
       simulationState: simState || {},

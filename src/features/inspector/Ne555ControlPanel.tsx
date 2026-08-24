@@ -4,7 +4,7 @@ import { audio } from '../../engine/audio/AudioEngine';
 import { Ne555Astable } from '../../engine/555/555Model';
 import { Play, Square, Activity } from 'lucide-react';
 
-export function Ne555ControlPanel() {
+export function Ne555ControlPanel({ embedded = false }: { embedded?: boolean }) {
   const simState = useStore(state => state.simulationState['ne555-base-board']) || EMPTY_STATE;
   const interactComponent = useStore(state => state.interactComponent);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -43,7 +43,7 @@ export function Ne555ControlPanel() {
   };
 
   return (
-    <div className="absolute top-20 right-6 z-10 w-80 rounded-lg border border-neutral-800 bg-neutral-950/90 p-4 shadow-xl backdrop-blur-md text-neutral-200 pointer-events-auto">
+    <div className={`${embedded ? 'relative w-full' : 'absolute top-20 right-6 z-10 w-80'} rounded-lg border border-neutral-800 bg-neutral-950/90 p-4 shadow-xl backdrop-blur-md text-neutral-200 pointer-events-auto`}>
       <div className="mb-4 flex items-center gap-2 border-b border-neutral-800 pb-3">
         <Activity className="h-5 w-5 text-emerald-500" />
         <h3 className="text-sm font-semibold tracking-wide">Control NE555</h3>

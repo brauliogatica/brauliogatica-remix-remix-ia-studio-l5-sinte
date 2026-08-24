@@ -42,7 +42,9 @@ function CameraController({ pcbMode }: { pcbMode?: boolean }) {
     const maxSpan = Math.max(spanX, spanZ * 1.5);
 
     // Calculate required distance based on FOV (45 deg)
-    const distance = Math.max(maxSpan * 0.72, 14);
+    // Leave visual breathing room for the contextual sidebar instead of
+    // framing the workbench edge-to-edge behind it.
+    const distance = Math.max(maxSpan * 0.92, 16);
 
     controls.current.target.set(centerX, 0, centerZ);
     if (pcbMode || cameraPreset === 'top') {

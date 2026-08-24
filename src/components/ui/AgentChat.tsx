@@ -4,7 +4,7 @@ import { Send, Sparkles, Terminal, Globe, ShieldCheck, CheckCircle2, Search, Zap
 import { generateDIPChip, generatePowerModule } from '../../utils';
 import { researchAndSynthesizeConnection } from '../../services/cableSynthesizer';
 
-export function AgentChat() {
+export function AgentChat({ embedded = false }: { embedded?: boolean }) {
   const [messages, setMessages] = useState<{ 
     role: 'user' | 'agent'; 
     text: string;
@@ -74,7 +74,7 @@ export function AgentChat() {
   };
 
   return (
-    <div className="absolute top-20 right-6 z-40 w-96 flex flex-col overflow-hidden rounded-xl border border-sky-900/40 bg-neutral-900/90 shadow-2xl backdrop-blur-xl">
+    <div className={`${embedded ? 'relative h-full w-full' : 'absolute top-20 right-6 z-40 w-96'} flex flex-col overflow-hidden rounded-xl border border-sky-900/40 bg-neutral-900/90 shadow-2xl backdrop-blur-xl`}>
       <div className="flex items-center justify-between border-b border-neutral-800 bg-neutral-950/70 px-4 py-3">
         <div className="flex items-center gap-2">
           <Globe className="h-4 w-4 text-sky-400 animate-pulse" />
@@ -88,7 +88,7 @@ export function AgentChat() {
         </span>
       </div>
       
-      <div className="flex h-80 flex-col gap-3 overflow-y-auto p-4 text-sm">
+      <div className={`flex flex-col gap-3 overflow-y-auto p-4 text-sm ${embedded ? 'min-h-0 flex-1' : 'h-80'}`}>
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[90%] rounded-lg p-3 ${msg.role === 'user' ? 'bg-sky-600/20 text-sky-100 border border-sky-500/20 text-xs' : 'bg-neutral-950/80 text-neutral-300 border border-neutral-800 font-sans text-xs space-y-2'}`}>

@@ -10,6 +10,14 @@ const initAudio = () => {
   }
 };
 
+/** Must be called from a UI gesture before the sequencer starts. */
+export const unlockDrumAudio = () => {
+  initAudio();
+  if (audioCtx?.state === 'suspended') {
+    void audioCtx.resume().catch(() => undefined);
+  }
+};
+
 const playKick = () => {
   if (!audioCtx) return;
   const osc = audioCtx.createOscillator();
@@ -18,7 +26,7 @@ const playKick = () => {
   gain.connect(audioCtx.destination);
   osc.frequency.setValueAtTime(150, audioCtx.currentTime);
   osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
-  gain.gain.setValueAtTime(1, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.9 * masterVolume, audioCtx.currentTime);
   gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
   osc.start(audioCtx.currentTime);
   osc.stop(audioCtx.currentTime + 0.5);
@@ -37,7 +45,7 @@ const playSnare = () => {
   noiseFilter.type = 'highpass';
   noiseFilter.frequency.value = 1000;
   const noiseEnv = audioCtx.createGain();
-  noiseEnv.gain.setValueAtTime(1, audioCtx.currentTime);
+  noiseEnv.gain.setValueAtTime(0.8 * masterVolume, audioCtx.currentTime);
   noiseEnv.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + noiseDuration);
   noise.connect(noiseFilter);
   noiseFilter.connect(noiseEnv);
@@ -50,7 +58,7 @@ const playSnare = () => {
   osc.connect(oscEnv);
   oscEnv.connect(audioCtx.destination);
   osc.frequency.setValueAtTime(250, audioCtx.currentTime);
-  oscEnv.gain.setValueAtTime(0.7, audioCtx.currentTime);
+  oscEnv.gain.setValueAtTime(0.55 * masterVolume, audioCtx.currentTime);
   oscEnv.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
   osc.start(audioCtx.currentTime);
   osc.stop(audioCtx.currentTime + 0.2);
@@ -69,7 +77,7 @@ const playHihat = () => {
   noiseFilter.type = 'bandpass';
   noiseFilter.frequency.value = 10000;
   const noiseEnv = audioCtx.createGain();
-  noiseEnv.gain.setValueAtTime(0.5, audioCtx.currentTime);
+  noiseEnv.gain.setValueAtTime(0.45 * masterVolume, audioCtx.currentTime);
   noiseEnv.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + noiseDuration);
   noise.connect(noiseFilter);
   noiseFilter.connect(noiseEnv);
@@ -90,7 +98,7 @@ const playSynth = (freq: number) => {
   filter.connect(env);
   env.connect(audioCtx.destination);
   osc.frequency.value = freq;
-  env.gain.setValueAtTime(0.3, audioCtx.currentTime);
+  env.gain.setValueAtTime(0.3 * masterVolume, audioCtx.currentTime);
   env.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
   osc.start(audioCtx.currentTime);
   osc.stop(audioCtx.currentTime + 0.3);
@@ -109,6 +117,7 @@ let bpm = 120;
 let currentStep = 0;
 let timerAccum = 0;
 let prevBtnStates = new Map<string, boolean>();
+let masterVolume = 0.75;
 
 export function useSimulator() {
   const frameRef = useRef<number>(0);
@@ -129,6 +138,11 @@ export function useSimulator() {
       const tempoPot = components.find(c => c.metadata.role === 'pot_tempo');
       if (tempoPot) {
          bpm = Math.floor(60 + (simulationState[tempoPot.id]?.value || 0.5) * 140);
+      }
+
+      const masterPot = components.find(c => c.metadata.role === 'pot_master');
+      if (masterPot) {
+        masterVolume = 0.08 + (simulationState[masterPot.id]?.value ?? 0.75) * 0.92;
       }
 
       // Read Play Button
@@ -262,6 +276,27 @@ export function useSimulator() {
             changed = true;
          }
       });
+
+      const previousDrum = simulationState['drum-machine'] || {};
+      const nextTracks = seqTracks.map(track => [...track]);
+      if (
+        previousDrum.isPlaying !== isPlaying ||
+        previousDrum.bpm !== bpm ||
+        previousDrum.currentStep !== currentStep ||
+        previousDrum.activeTrack !== activeTrack ||
+        previousDrum.masterVolume !== masterVolume ||
+        JSON.stringify(previousDrum.tracks || []) !== JSON.stringify(nextTracks)
+      ) {
+        updates['drum-machine'] = {
+          isPlaying,
+          bpm,
+          currentStep,
+          activeTrack,
+          masterVolume,
+          tracks: nextTracks
+        };
+        changed = true;
+      }
 
       if (changed) {
         state.setSimulationState(updates);
